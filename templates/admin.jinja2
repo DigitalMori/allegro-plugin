@@ -1,0 +1,58 @@
+{# Allegro: connection and import status, import now, and connecting the account. #}
+<div class="space-y-5" id="alAdmin">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-lg font-semibold text-white flex items-center gap-2"><i class="ti ti-shopping-bag"></i> {{ _('Allegro') }}</h1>
+            <p class="text-xs text-slate-400 mt-1">{{ _('Paid Allegro orders are imported every few minutes as ZenShop orders. Tracking numbers are sent back when an order is shipped.') }}</p>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" id="alConnect" class="px-3 py-2 text-xs rounded-md border border-white/15 text-slate-200 hover:bg-white/5"><i class="ti ti-plug-connected"></i> {{ _('Connect account') }}</button>
+            <button type="button" id="alRun" class="px-3 py-2 text-xs rounded-md border border-white/15 text-slate-200 hover:bg-white/5"><i class="ti ti-download"></i> {{ _('Import orders now') }}</button>
+        </div>
+    </div>
+    <div id="alStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    <p id="alMeta" class="text-xs text-slate-400"></p>
+    <p id="alNotice" class="text-xs text-slate-300 min-h-[1rem]" role="status"></p>
+</div>
+<script nonce="{{ script_nonce() }}">
+(function allegroAdmin() {
+  var BASE = '/api/v1/plugins/allegro/';
+  var stats = document.getElementById('alStats'), meta = document.getElementById('alMeta'), notice = document.getElementById('alNotice');
+  function card(label, value) {
+    var d = document.createElement('div'); d.className = 'rounded-lg border border-white/10 p-3';
+    var v = document.createElement('div'); v.className = 'text-lg font-semibold text-white'; v.textContent = String(value);
+    var l = document.createElement('div'); l.className = 'text-[11px] text-slate-400'; l.textContent = label;
+    d.appendChild(v); d.appendChild(l); return d;
+  }
+  async function load() {
+    var res = await ZenUI.api.request(BASE + 'status');
+    if (!res.ok) { notice.textContent = res.message || ''; return; }
+    var s = res.data;
+    stats.replaceChildren(
+      card({{ _('Imported') | tojson }}, s.imported), card({{ _('Already imported') | tojson }}, s.duplicates),
+      card({{ _('Skipped') | tojson }}, s.skipped), card({{ _('Failed') | tojson }}, s.failed));
+    var parts = [s.authorized ? {{ _('Account connected') | tojson }} : {{ _('Account not connected') | tojson }}];
+    if (s.sandbox) parts.push({{ _('Sandbox') | tojson }});
+    if (s.last_run_at) parts.push({{ _('Last import') | tojson }} + ': ' + s.last_run_at);
+    if (s.unmatched_skus.length) parts.push({{ _('Unknown SKUs') | tojson }} + ': ' + s.unmatched_skus.join(', '));
+    if (s.last_error) parts.push(s.last_error);
+    meta.textContent = parts.join(' · ');
+  }
+  document.getElementById('alRun').addEventListener('click', async function () {
+    var res = await ZenUI.api.request(BASE + 'import', { method: 'POST' });
+    notice.textContent = res.ok ? (res.data.imported + ' ' + {{ _('orders imported') | tojson }}) : (res.message || '');
+    load();
+  });
+  document.getElementById('alConnect').addEventListener('click', async function () {
+    var res = await ZenUI.api.request(BASE + 'auth/url');
+    if (!res.ok) { notice.textContent = res.message || ''; return; }
+    window.open(res.data.url, '_blank', 'noopener');
+    var code = window.prompt({{ _('Paste the authorization code Allegro gave you') | tojson }});
+    if (!code) return;
+    var done = await ZenUI.api.request(BASE + 'auth/exchange', { method: 'POST', body: { code: code } });
+    notice.textContent = done.ok ? {{ _('Account connected') | tojson }} : (done.message || '');
+    load();
+  });
+  load();
+})();
+</script>
