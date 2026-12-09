@@ -474,3 +474,12 @@ def test_plugin_metadata_and_settings_schema():
     keys = [s["key"] for s in p.get_extra_settings_schema()]
     assert all(k.startswith("allegro_") for k in keys) and "allegro_client_secret" in keys
     assert p.get_background_jobs()[0].name == "allegro-import"
+
+
+def test_secret_settings_are_password_fields_the_core_encrypts():
+    from app.core.security import is_sensitive_key
+    from app.plugins.allegro.plugin import AllegroPlugin
+
+    for item in AllegroPlugin().get_extra_settings_schema():
+        if item["key"].endswith(("_secret", "_refresh_token")):
+            assert item["type"] == "password" and is_sensitive_key(item["key"]), item["key"]

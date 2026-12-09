@@ -57,9 +57,9 @@ class AllegroPlugin(BasePlugin):
         return [
             {"key": CLIENT_ID_KEY, "label": N_("Allegro client ID"), "type": "text", "default": "",
              "description": N_("Client ID of your application registered at apps.developer.allegro.pl.")},
-            {"key": CLIENT_SECRET_KEY, "label": N_("Allegro client secret"), "type": "text", "default": "",
+            {"key": CLIENT_SECRET_KEY, "label": N_("Allegro client secret"), "type": "password", "default": "",
              "description": N_("Client secret of the same application. Stored encrypted.")},
-            {"key": REFRESH_TOKEN_KEY, "label": N_("Allegro refresh token"), "type": "text", "default": "",
+            {"key": REFRESH_TOKEN_KEY, "label": N_("Allegro refresh token"), "type": "password", "default": "",
              "description": N_("Optional. A refresh token you already have; otherwise connect the account from the Allegro page. Stored encrypted.")},
             {"key": REDIRECT_URI_KEY, "label": N_("Allegro redirect URI"), "type": "text", "default": "",
              "description": N_("The redirect URI registered for the application. Used when connecting the account.")},
